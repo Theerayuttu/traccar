@@ -1,6 +1,6 @@
 [Setup]
 AppName=Traccar
-AppVersion=6.17.0.2
+AppVersion=6.18.0.1
 DefaultDirName={pf}\Traccar
 OutputBaseFilename=traccar-setup
 ArchitecturesInstallIn64BitMode=x64

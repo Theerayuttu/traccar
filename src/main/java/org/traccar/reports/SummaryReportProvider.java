@@ -78,7 +78,7 @@ public class SummaryReportProvider {
         Position first = null;
         Position last = null;
         List<Position> collectedPositions = new ArrayList<>();
-        try (var positions = PositionUtil.getPositionsStream(storage, device.getId(), from, to, 0)) {
+        try (var positions = PositionUtil.getPositionsStream(storage, device.getId(), from, to, 0, 0)) {
             for (var iterator = positions.iterator(); iterator.hasNext();) {
                 Position position = iterator.next();
                 if (first == null) {
