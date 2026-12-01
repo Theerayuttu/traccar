@@ -1230,6 +1230,48 @@ paths:
         '400':
           description: Bad request
           content: {}
+    put:
+      operationId: updatePositionAttributes
+      summary: Update the attributes of a Position
+      description: >-
+        Merges the given attributes into the existing attributes of the
+        Position. New keys are added, existing keys are overwritten and keys
+        with a `null` value are removed. Other Position fields are not changed.
+      tags:
+        - Positions
+      parameters:
+        - name: id
+          in: query
+          description: Position id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+            example:
+              fuel: 45.2
+              driverUniqueId: ABC123
+              oldKey: null
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Position'
+        '400':
+          description: >-
+            Bad request (missing attributes, readonly user or no access to
+            the Device)
+          content: {}
+        '404':
+          description: Not found
+          content: {}
   /positions/{id}:
     delete:
       operationId: deletePositionsId

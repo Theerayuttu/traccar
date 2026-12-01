@@ -18,6 +18,7 @@ package org.traccar.api.resource;
 import org.traccar.api.BaseResource;
 import org.traccar.config.Config;
 import org.traccar.config.Keys;
+import org.traccar.helper.LogAction;
 import org.traccar.helper.model.PositionUtil;
 import org.traccar.model.Device;
 import org.traccar.model.Geofence;
@@ -32,14 +33,17 @@ import org.traccar.storage.query.Condition;
 import org.traccar.storage.query.Request;
 
 import jakarta.inject.Inject;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -48,6 +52,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -69,6 +74,12 @@ public class PositionResource extends BaseResource {
 
     @Inject
     private Config config;
+
+    @Inject
+    private LogAction actionLogger;
+
+    @Context
+    private HttpServletRequest request;
 
     @GET
     public Stream<Position> getJson(
@@ -203,6 +214,40 @@ public class PositionResource extends BaseResource {
         };
         return Response.ok(stream)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=positions.gpx").build();
+    }
+
+    // Custom: merge attributes of an existing position; a null value removes the key
+    @PUT
+    public Response updateAttributes(
+            @QueryParam("id") long positionId, Map<String, Object> attributes) throws StorageException {
+        permissionsService.checkRestriction(getUserId(), UserRestrictions::getReadonly);
+
+        if (attributes == null) {
+            return Response.status(Response.Status.BAD_REQUEST).entity("Attributes required").build();
+        }
+
+        Position position = storage.getObject(Position.class, new Request(
+                new Columns.All(), new Condition.Equals("id", positionId)));
+        if (position == null) {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
+
+        permissionsService.checkPermission(Device.class, getUserId(), position.getDeviceId());
+
+        for (Map.Entry<String, Object> entry : attributes.entrySet()) {
+            if (entry.getValue() == null) {
+                position.getAttributes().remove(entry.getKey());
+            } else {
+                position.getAttributes().put(entry.getKey(), entry.getValue());
+            }
+        }
+
+        storage.updateObject(position, new Request(
+                new Columns.Include("attributes"),
+                new Condition.Equals("id", positionId)));
+
+        actionLogger.edit(request, getUserId(), position);
+        return Response.ok(position).build();
     }
 
 }
